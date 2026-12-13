@@ -5,6 +5,8 @@ import ec.espe.gestorinventario.repository.AuditoriaLogRepository;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import ec.espe.gestorinventario.config.AsyncConfig;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -19,6 +21,11 @@ public class AuditoriaService {
         this.auditoriaLogRepository = auditoriaLogRepository;
     }
 
+    /**
+     * Inserción asíncrona en el pool "audit-*": el INSERT ya no suma latencia a la respuesta HTTP.
+     * Todos los parámetros son tipos simples, copiados en el hilo de la petición.
+     */
+    @Async(AsyncConfig.AUDITORIA_EXECUTOR)
     public void registrarEvento(String usuarioEmail, String metodoHttp, String accionNegocio,
                                 String ipOrigen, int statusCode, String metadata) {
         // Normalizar IP local para visualización limpia

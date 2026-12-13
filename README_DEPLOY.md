@@ -38,9 +38,14 @@ Configura estas variables en tu plataforma de despliegue de contenedores (o base
 | `SPRING_DATASOURCE_URL` | `jdbc:postgresql://ep-xyz.region.aws.neon.tech:5432/rrhh_db?sslmode=require` |
 | `SPRING_DATASOURCE_USERNAME` | Tu usuario de PostgreSQL (ej: `postgres` o `admin`) |
 | `SPRING_DATASOURCE_PASSWORD` | Tu contraseña segura de PostgreSQL |
-| `JWT_SECRET` | Clave secreta hexadecimal de 256 bits |
+| `JWT_SECRET` | Clave secreta hexadecimal de 256 bits. **Obligatoria con el perfil `prod`**: sin ella el backend no arranca. |
+| `SPRING_PROFILES_ACTIVE` | `prod` en el despliegue |
+| `CORS_ALLOWED_ORIGINS` | Dominios del frontend separados por coma, ej. `https://tu-proyecto.vercel.app,http://localhost:4200` |
 | `PORT` | `8080` |
-| `GEMINI_API_KEY` | Tu API Key para LangChain4j de Google AI Studio |
+| `OPENAI_API_KEY` | Clave del proyecto de OpenAI, configurada en el backend. [Crear una clave](https://platform.openai.com/api-keys) |
+| `OPENAI_MODEL` (opcional) | Modelo de Chat Completions para el chat y el clasificador. Por defecto se usa `gpt-4.1-mini`. |
+
+En Windows, abre **Editar las variables de entorno de tu cuenta**, agrega `OPENAI_API_KEY` y arranca el backend desde una terminal nueva para que lea la clave.
 
 ---
 
@@ -51,4 +56,15 @@ El backend ya tiene configurado `SecurityConfig.java` con:
 - Soporte para credenciales (`allowCredentials: true`) y cabeceras de autorización (`Authorization`).
 
 Esto permite que tu dominio de frontend en Vercel (ej: `https://tu-proyecto.vercel.app`) consuma la API del backend sin bloqueos de origen cruzado (CORS).
+
+---
+
+## Arquitectura asíncrona y AOP (Segundo Parcial)
+
+- `POST /api/ia/chat` y `POST /api/ia/clasificar` devuelven `CompletableFuture`: el hilo de Tomcat se libera y la IA se ejecuta en el pool aislado `ia-*` (`AsyncConfig`).
+- La auditoría se guarda en segundo plano en el pool `audit-*` (`@Async` en `AuditoriaService`).
+- Aspectos (`aop/aspect`), aplicados con anotaciones en `IaConsultaService`:
+  - `@RegistrarTiempo` → `MetricasAspect` (orden 1): métricas `ia.chat` / `ia.clasificar` en `/actuator/metrics`.
+  - `@ResilienteIA` → `ResilienciaAspect` (orden 2): timeout de 8 s, 1 reintento con backoff solo ante 429/5xx y respuesta degradada con el saldo de PostgreSQL.
+  - `@Auditable` → `AuditoriaAspect` (orden 3): registra EXITO/FALLO de cada intento.
 

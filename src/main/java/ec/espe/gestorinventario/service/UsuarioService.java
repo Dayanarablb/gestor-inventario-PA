@@ -6,6 +6,7 @@ import ec.espe.gestorinventario.entity.Rol;
 import ec.espe.gestorinventario.entity.Usuario;
 import ec.espe.gestorinventario.exception.ConflictoException;
 import ec.espe.gestorinventario.exception.RecursoNotFoundException;
+import ec.espe.gestorinventario.exception.ReglaNegocioException;
 import ec.espe.gestorinventario.repository.RolRepository;
 import ec.espe.gestorinventario.repository.UsuarioRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -30,7 +31,7 @@ public class UsuarioService {
 
     @Transactional
     public UsuarioResponseDTO registrarUsuario(RegistroUsuarioDTO dto) {
-        if (usuarioRepository.findByEmail(dto.email()).isPresent()) {
+        if (usuarioRepository.findByEmail(dto.email().trim().toLowerCase()).isPresent()) {
             throw new ConflictoException("Ya existe un usuario registrado con el correo: " + dto.email());
         }
 
@@ -45,8 +46,9 @@ public class UsuarioService {
         Set<Rol> roles = new HashSet<>();
         for (String rolNombre : dto.roles()) {
             String formattedRol = rolNombre.toUpperCase().startsWith("ROLE_") ? rolNombre.toUpperCase() : "ROLE_" + rolNombre.toUpperCase();
+            // Solo se aceptan roles existentes (ROLE_EMPLEADO, ROLE_JEFE, ROLE_ADMIN_RRHH)
             Rol rol = rolRepository.findByNombre(formattedRol)
-                    .orElseGet(() -> rolRepository.save(new Rol(formattedRol, "Rol creado dinámicamente")));
+                    .orElseThrow(() -> new ReglaNegocioException("Rol no válido: " + rolNombre));
             roles.add(rol);
         }
         usuario.setRoles(roles);

@@ -1,6 +1,9 @@
 package ec.espe.gestorinventario.config;
 
 import ec.espe.gestorinventario.security.JwtAuthenticationFilter;
+import jakarta.servlet.DispatcherType;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpMethod;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -25,8 +28,13 @@ public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
 
-    public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter) {
+    /** Orígenes permitidos para CORS, separados por coma (se pueden usar comodines, ej. https://*.vercel.app). */
+    private final List<String> origenesPermitidos;
+
+    public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter,
+                          @Value("${app.cors.allowed-origins:http://localhost:4200,https://*.vercel.app}") List<String> origenesPermitidos) {
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
+        this.origenesPermitidos = origenesPermitidos;
     }
 
     @Bean
@@ -36,7 +44,13 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/auth/**", "/api/info/**", "/actuator/**", "/error", "/api/politicas/**").permitAll()
+                        // El despacho ASYNC reanuda una petición que ya fue autorizada al entrar
+                        // (endpoints que devuelven CompletableFuture), por eso no se vuelve a exigir el token.
+                        .dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR).permitAll()
+                        .requestMatchers("/api/auth/login", "/api/info/**", "/actuator/health", "/error").permitAll()
+                        // Las políticas se pueden LEER sin sesión; crearlas, editarlas o borrarlas exige token
+                        // (y además el rol ROLE_ADMIN_RRHH, validado por @RequiereRol en el controlador).
+                        .requestMatchers(HttpMethod.GET, "/api/politicas/**").permitAll()
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
@@ -57,7 +71,7 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOriginPatterns(List.of("*"));
+        configuration.setAllowedOriginPatterns(origenesPermitidos);
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-Requested-With", "Accept", "Origin"));
         configuration.setExposedHeaders(List.of("Authorization"));

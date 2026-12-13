@@ -7,6 +7,7 @@ import ec.espe.gestorinventario.dto.response.UsuarioResponseDTO;
 import ec.espe.gestorinventario.entity.Rol;
 import ec.espe.gestorinventario.entity.Usuario;
 import ec.espe.gestorinventario.exception.AccesoDenegadoException;
+import ec.espe.gestorinventario.interceptor.annotation.RequiereRol;
 import ec.espe.gestorinventario.repository.UsuarioRepository;
 import ec.espe.gestorinventario.security.JwtService;
 import ec.espe.gestorinventario.service.AuditoriaService;
@@ -102,7 +103,12 @@ public class AuthController {
         ));
     }
 
+    /**
+     * Alta de usuarios corporativos. Solo un administrador de RR.HH. puede registrar usuarios
+     * y asignarles roles; antes era público y cualquiera podía crearse como ROLE_ADMIN_RRHH.
+     */
     @PostMapping("/register")
+    @RequiereRol({"ROLE_ADMIN_RRHH"})
     public ResponseEntity<UsuarioResponseDTO> registrarUsuario(@Valid @RequestBody RegistroUsuarioDTO request) {
         UsuarioResponseDTO response = usuarioService.registrarUsuario(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);

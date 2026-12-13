@@ -3,6 +3,7 @@ package ec.espe.gestorinventario.service;
 import ec.espe.gestorinventario.entity.Rol;
 import ec.espe.gestorinventario.entity.Solicitud;
 import ec.espe.gestorinventario.entity.Usuario;
+import ec.espe.gestorinventario.exception.ReglaNegocioException;
 import ec.espe.gestorinventario.repository.UsuarioRepository;
 import org.springframework.stereotype.Service;
 
@@ -26,9 +27,12 @@ public class AprobadorService {
             return empleado.getJefeDirecto();
         }
 
-        // Si no tiene jefe o no lo requiere, asignar a un Admin de RR.HH.
+        // Si no tiene jefe o no lo requiere, asignar a un Admin de RR.HH. distinto del propio empleado
         List<Usuario> todos = usuarioRepository.findAll();
         for (Usuario u : todos) {
+            if (u.getId().equals(empleado.getId()) || Boolean.FALSE.equals(u.getActivo())) {
+                continue;
+            }
             for (Rol r : u.getRoles()) {
                 if ("ROLE_ADMIN_RRHH".equals(r.getNombre())) {
                     return u;
@@ -36,7 +40,7 @@ public class AprobadorService {
             }
         }
 
-        // Fallback: retornar al mismo empleado si no hay admin configurado
-        return empleado;
+        // Antes se devolvía al mismo empleado, que terminaba aprobando su propia solicitud
+        throw new ReglaNegocioException("No hay un aprobador disponible para esta solicitud. Contacte a Talento Humano.");
     }
 }

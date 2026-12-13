@@ -22,11 +22,12 @@ public class WebMvcConfig implements WebMvcConfigurer {
         // Interceptor de control de accesos basado en @RequiereRol
         registry.addInterceptor(autorizacionRolInterceptor)
                 .addPathPatterns("/api/**")
-                .excludePathPatterns("/api/auth/**", "/api/info/**", "/api/politicas/**");
+                .excludePathPatterns("/api/auth/login", "/api/info/**");
 
         // Interceptor de auditoría para operaciones sensibles
         registry.addInterceptor(auditoriaInterceptor)
                 .addPathPatterns("/api/**")
-                .excludePathPatterns("/api/info/**");
+                // /api/ia/** se audita con AuditoriaAspect (@Auditable) para no registrar dos veces
+                .excludePathPatterns("/api/info/**", "/api/ia/**");
     }
 }

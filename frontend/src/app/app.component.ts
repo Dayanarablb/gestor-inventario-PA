@@ -348,7 +348,7 @@ import { Solicitud, ClasificacionResponse, AuditoriaLog, PoliticaEmpresa } from 
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2"><path d="M12 2a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2 2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/><rect width="18" height="12" x="3" y="8" rx="2"/><circle cx="9" cy="14" r="1"/><circle cx="15" cy="14" r="1"/></svg>
                     <h3>Asistente Virtual RR.HH.</h3>
                   </div>
-                  <span class="ai-badge">LangChain4j & Gemini</span>
+                  <span class="ai-badge">OpenAI</span>
                 </div>
                 <div class="ai-roles-hint">
                   Acceso institucional multirol
@@ -840,7 +840,11 @@ export class AppComponent {
         this.clasificacion.set(res);
         this.loadingAi.set(false);
       },
-      error: () => this.loadingAi.set(false)
+      error: () => {
+        this.loadingAi.set(false);
+        this.clasificacion.set(null);
+        this.mostrarModal('Clasificación no disponible', 'Revisa la conexión, la clave y el saldo de la API de OpenAI.', 'error');
+      }
     });
   }
 

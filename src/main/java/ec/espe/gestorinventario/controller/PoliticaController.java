@@ -2,6 +2,7 @@ package ec.espe.gestorinventario.controller;
 
 import ec.espe.gestorinventario.dto.request.PoliticaRequest;
 import ec.espe.gestorinventario.dto.response.PoliticaResponse;
+import ec.espe.gestorinventario.interceptor.annotation.RequiereRol;
 import ec.espe.gestorinventario.service.PoliticaService;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
@@ -45,6 +46,7 @@ public class PoliticaController {
     }
 
     @PostMapping
+    @RequiereRol({"ROLE_ADMIN_RRHH"})
     public ResponseEntity<PoliticaResponse> crear(@Valid @RequestBody PoliticaRequest req) {
         PoliticaResponse creado = service.crear(req);
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()
@@ -55,11 +57,13 @@ public class PoliticaController {
     }
 
     @PutMapping("/{id}")
+    @RequiereRol({"ROLE_ADMIN_RRHH"})
     public PoliticaResponse actualizar(@PathVariable Long id, @Valid @RequestBody PoliticaRequest req) {
         return service.actualizar(id, req);
     }
 
     @DeleteMapping("/{id}")
+    @RequiereRol({"ROLE_ADMIN_RRHH"})
     public ResponseEntity<Void> eliminar(@PathVariable Long id) {
         service.eliminar(id);
         return ResponseEntity.noContent().build();
