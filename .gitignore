@@ -39,3 +39,12 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### Archivos locales ###
+config-local.bat
+*.log
+COMPILAR_Y_PROBAR.bat
+SUBIR_CAMBIOS.bat
+EJECUTAR_PROYECTO.bat
+data/
+EDITAR_CONFIG.bat

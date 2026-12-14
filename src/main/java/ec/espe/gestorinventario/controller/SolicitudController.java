@@ -38,6 +38,12 @@ public class SolicitudController {
         return ResponseEntity.ok(solicitudService.listarMisSolicitudes(auth.getName()));
     }
 
+    @GetMapping
+    @RequiereRol({"ROLE_ADMIN_RRHH"})
+    public ResponseEntity<List<SolicitudResponseDTO>> listarTodas() {
+        return ResponseEntity.ok(solicitudService.listarTodas());
+    }
+
     @GetMapping("/pendientes-aprobacion")
     @RequiereRol({"ROLE_JEFE", "ROLE_ADMIN_RRHH"})
     public ResponseEntity<List<SolicitudResponseDTO>> listarPendientesAprobador(Authentication auth) {

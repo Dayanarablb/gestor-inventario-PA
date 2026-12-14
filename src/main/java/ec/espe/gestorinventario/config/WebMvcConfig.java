@@ -28,6 +28,6 @@ public class WebMvcConfig implements WebMvcConfigurer {
         registry.addInterceptor(auditoriaInterceptor)
                 .addPathPatterns("/api/**")
                 // /api/ia/** se audita con AuditoriaAspect (@Auditable) para no registrar dos veces
-                .excludePathPatterns("/api/info/**", "/api/ia/**");
+                .excludePathPatterns("/api/info/**", "/api/ia/**", "/api/demo/**", "/api/dashboard/**");
     }
 }

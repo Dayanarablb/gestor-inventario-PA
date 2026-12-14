@@ -118,6 +118,14 @@ public class SolicitudService {
                 .stream().map(SolicitudResponseDTO::fromEntity).toList();
     }
 
+    /** Todas las solicitudes de la empresa (vista de administración de RR.HH.). */
+    @Transactional(readOnly = true)
+    public List<SolicitudResponseDTO> listarTodas() {
+        return solicitudRepository.findAll().stream()
+                .sorted((a, b) -> b.getFechaCreacion().compareTo(a.getFechaCreacion()))
+                .map(SolicitudResponseDTO::fromEntity).toList();
+    }
+
     @Transactional
     public SolicitudResponseDTO resolverSolicitud(Long solicitudId, DecisionSolicitudDTO decision, String emailAprobador) {
         Solicitud solicitud = solicitudRepository.findById(solicitudId)

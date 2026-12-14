@@ -36,7 +36,7 @@ class ResilienciaAspectTest {
         }
 
         @Override
-        public Object respuestaDegradada(Object[] argumentos, Throwable causa) {
+        public Object respuestaDegradada(String metodo, Object[] argumentos, Throwable causa) {
             return "degradada:" + causa.getClass().getSimpleName();
         }
     }

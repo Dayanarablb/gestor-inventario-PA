@@ -63,7 +63,7 @@ public class IaConsultaService implements FallbackIA {
      * @param email   correo del usuario autenticado (se pasa como String: el SecurityContext no viaja al pool)
      */
     @RegistrarTiempo(nombre = "ia.chat")
-    @ResilienteIA(timeoutSegundos = 8, reintentos = 1, backoffMilis = 1500)
+    @ResilienteIA(timeoutSegundos = 20, reintentos = 1, backoffMilis = 1500)
     @Auditable(accion = "Consulta al asistente IA (saldo de vacaciones y políticas)", modulo = "IA")
     public CompletableFuture<ChatResponseDTO> consultar(String mensaje, String email) {
         return CompletableFuture.supplyAsync(() -> {
@@ -77,7 +77,7 @@ public class IaConsultaService implements FallbackIA {
 
     /** Clasificación de un texto libre en tipo de trámite, urgencia y responsable. */
     @RegistrarTiempo(nombre = "ia.clasificar")
-    @ResilienteIA(timeoutSegundos = 8, reintentos = 1, backoffMilis = 1500, conFallback = false)
+    @ResilienteIA(timeoutSegundos = 20, reintentos = 1, backoffMilis = 1500)
     @Auditable(accion = "Clasificación automática de trámite con IA", modulo = "IA")
     public CompletableFuture<ClasificacionResponseDTO> clasificar(String texto) {
         return CompletableFuture.supplyAsync(() -> {
@@ -95,7 +95,10 @@ public class IaConsultaService implements FallbackIA {
      * usada por ResilienciaAspect cuando el proveedor no responde a tiempo.
      */
     @Override
-    public Object respuestaDegradada(Object[] argumentos, Throwable causa) {
+    public Object respuestaDegradada(String metodo, Object[] argumentos, Throwable causa) {
+        if ("clasificar".equals(metodo)) {
+            return clasificarPorPalabrasClave(argumentos.length > 0 && argumentos[0] instanceof String t ? t : "");
+        }
         String email = argumentos.length > 1 && argumentos[1] instanceof String s ? s : null;
         String saldo = Optional.ofNullable(email)
                 .flatMap(usuarioRepository::findByEmail)
@@ -106,6 +109,44 @@ public class IaConsultaService implements FallbackIA {
                         + saldo
                         + "Para trámites urgentes, por favor contacta directamente a Talento Humano.",
                 false);
+    }
+
+    /**
+     * Clasificador de respaldo sin IA: reglas por palabras clave. Se usa cuando el proveedor
+     * no responde (sin clave, sin saldo, timeout), para que el trámite se pueda tipificar igual.
+     */
+    static ClasificacionResponseDTO clasificarPorPalabrasClave(String texto) {
+        String t = texto == null ? "" : java.text.Normalizer.normalize(texto.toLowerCase(), java.text.Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "");
+        String tipo;
+        String responsable = "JEFE_DIRECTO";
+        if (contiene(t, "vacacion", "descanso", "viaje", "dias libres", "feriado")) {
+            tipo = "VACACIONES";
+        } else if (contiene(t, "medic", "enferm", "gripe", "doctor", "cita", "reposo", "hospital", "salud", "dolor")) {
+            tipo = "PERMISO_MEDICO";
+        } else if (contiene(t, "reembolso", "factura", "gasto", "pague", "compra", "viatico", "devolu")) {
+            tipo = "REEMBOLSO";
+        } else if (contiene(t, "certificado", "constancia", "carta laboral", "ingresos")) {
+            tipo = "CERTIFICADO_LABORAL";
+            responsable = "ADMIN_RRHH";
+        } else {
+            tipo = "OTRO";
+            responsable = "ADMIN_RRHH";
+        }
+        String urgencia = contiene(t, "urgente", "hoy", "emergencia", "ya mismo", "inmediat", "grave", "hospital")
+                ? "ALTA"
+                : contiene(t, "manana", "pronto", "esta semana") ? "MEDIA" : "BAJA";
+        return new ClasificacionResponseDTO(tipo, urgencia, responsable,
+                "Clasificado por reglas locales (asistente IA no disponible en este momento).");
+    }
+
+    private static boolean contiene(String texto, String... palabras) {
+        for (String p : palabras) {
+            if (texto.contains(p)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static String construirDatosColaborador(Optional<Usuario> usuarioOpt, String email) {

@@ -55,7 +55,7 @@ public class ResilienciaAspect {
             return conTimeout.exceptionally(ex -> {
                 Throwable causa = desenvolver(ex);
                 log.warn("[RESILIENCIA] {} degradado por {}", metodo, causa.getClass().getSimpleName());
-                return servicio.respuestaDegradada(joinPoint.getArgs(), causa);
+                return servicio.respuestaDegradada(joinPoint.getSignature().getName(), joinPoint.getArgs(), causa);
             });
         }
         return conTimeout;
