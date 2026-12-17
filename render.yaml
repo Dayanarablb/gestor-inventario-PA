@@ -1,0 +1,50 @@
+# Blueprint de Render: backend Spring Boot (Docker) + PostgreSQL gratuito.
+# Render > New > Blueprint > seleccionar este repositorio.
+databases:
+  - name: talento360-db
+    plan: free
+    databaseName: rrhh_db
+    user: rrhh
+
+services:
+  - type: web
+    name: talento360-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: JAVA_TOOL_OPTIONS
+        value: "-XX:MaxRAMPercentage=70 -XX:+UseSerialGC -Xss512k"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DB_HOST
+        fromDatabase:
+          name: talento360-db
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: talento360-db
+          property: port
+      - key: DB_NAME
+        fromDatabase:
+          name: talento360-db
+          property: database
+      - key: SPRING_DATASOURCE_USERNAME
+        fromDatabase:
+          name: talento360-db
+          property: user
+      - key: SPRING_DATASOURCE_PASSWORD
+        fromDatabase:
+          name: talento360-db
+          property: password
+      - key: CORS_ALLOWED_ORIGINS
+        value: "https://*.vercel.app,http://localhost:4200"
+      - key: IA_BASE_URL
+        value: "https://generativelanguage.googleapis.com/v1beta/openai/"
+      - key: OPENAI_MODEL
+        value: "gemini-3.5-flash-lite"
+      - key: OPENAI_API_KEY
+        sync: false

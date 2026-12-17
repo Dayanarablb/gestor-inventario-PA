@@ -1,4 +1,6 @@
 {
+  "installCommand": "npm ci",
+  "buildCommand": "npx ng build --configuration production",
+  "outputDirectory": "dist/rrhh-frontend/browser",
   "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
 }
-
