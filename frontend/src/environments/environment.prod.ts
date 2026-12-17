@@ -1,6 +1,6 @@
 export const environment = {
   production: true,
-  apiUrl: 'https://rrhh-backend-0kze.onrender.com/api'
+  apiUrl: 'https://talento360-api.onrender.com/api'
 };
 
 
